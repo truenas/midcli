@@ -30,8 +30,11 @@ from .editor.print_template import PrintTemplateEditor
 from .key_bindings import get_key_bindings
 from .menu.items import get_menu_items, process_menu_item
 from .pager import enable_pager
+from .utils.prompt_toolkit import disable_key_bindings_cache
 from .utils.shell import is_main_cli, switch_to_shell
 from .utils.throttle import Throttler
+
+disable_key_bindings_cache()
 
 
 class CLI:
