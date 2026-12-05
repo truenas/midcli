@@ -1,7 +1,7 @@
 # -*- coding=utf-8 -*-
 import logging
 
-from prettytable import PrettyTable
+from prompt_toolkit.utils import get_cwidth
 
 from midcli.utils.lang import undefined
 
@@ -13,15 +13,39 @@ logger = logging.getLogger(__name__)
 __all__ = ["TableDisplayMode"]
 
 
+def render_table(rows, header=None, align=None):
+    """Draw rows as an ASCII table in the default PrettyTable style."""
+    table = ([header] if header else []) + rows
+    table = [[str(cell).split("\n") for cell in row] for row in table]
+    widths = [max(get_cwidth(line) for row in table for line in row[i]) for i in range(len(table[0]))]
+    align = align or ["l"] * len(widths)
+    border = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
+
+    def draw(row):
+        lines = []
+        for i in range(max(len(cell) for cell in row)):
+            parts = []
+            for cell, width, a in zip(row, widths, align):
+                text = cell[i] if i < len(cell) else ""
+                space = " " * (width - get_cwidth(text))
+                parts.append(f" {space + text if a == 'r' else text + space} ")
+            lines.append("|" + "|".join(parts) + "|")
+        return lines
+
+    out = [border]
+    if header:
+        out += draw(table.pop(0)) + [border]
+    for row in table:
+        out += draw(row)
+    return "\n".join(out + [border])
+
+
 class TableDisplayMode(TableDisplayModeBase, TextMixin):
     def display_object(self, object):
         if not object:
             return self.display_empty_object()
 
-        pt = PrettyTable()
-        pt.add_column("key", list(object.keys()), "r")
-        pt.add_column("value", list(map(self.value_to_text, object.values())), "l")
-        return pt.get_string(header=False)
+        return render_table([[k, self.value_to_text(v)] for k, v in object.items()], align=["r", "l"])
 
     def display_table(self, header, objects):
         table = [
@@ -31,12 +55,7 @@ class TableDisplayMode(TableDisplayModeBase, TextMixin):
             ]
             for object in objects
         ]
-        pt = PrettyTable()
-        pt.field_names = header
-        pt.align = "l"
-        for row in table:
-            pt.add_row(row)
-        return pt.get_string()
+        return render_table(table, header)
 
     def display_empty_list(self):
         return "(empty list)"
