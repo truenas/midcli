@@ -1,8 +1,6 @@
 # -*- coding=utf-8 -*-
 import logging
 
-import click
-
 logger = logging.getLogger(__name__)
 
 __all__ = ["enable_pager", "echo_via_pager"]
@@ -17,6 +15,7 @@ def enable_pager():
 
 def echo_via_pager(text):
     if pager:
-        click.echo_via_pager(text)
+        import pydoc
+        pydoc.pager(text + "\n")
     else:
         print(text)
